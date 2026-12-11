@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Tests for install.sh. Everything runs against a TEMP HOME.
 #
-# The central case replays what `joyia agent --setup` leaves behind (statusLine =
-# `sh ~/.claude/joyia-statusline.sh`, a regenerated joyia-statusline.sh) and asserts a
+# The central case replays what `<gateway-cli> agent --setup` leaves behind (statusLine =
+# `sh ~/.claude/<gateway>-statusline.sh`, a regenerated <gateway>-statusline.sh) and asserts a
 # single bare run of install.sh restores capture — the recipe that took two sessions
 # by hand on 2026-09-23.
 set -uo pipefail
@@ -19,7 +19,7 @@ is()  { [ "$2" = "$3" ] && ok "$1" || bad "$1" "$3" "$2"; }
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 H="$TMP/home"
 mkdir -p "$H/.claude/scripts" "$H/.claude/cost-ledger" "$H/.local/bin" "$TMP/other"
-# --- the post-`joyia agent --setup` state ------------------------------------
+# --- the post-`<gateway-cli> agent --setup` state ------------------------------------
 printf '#!/bin/sh\ncat >/dev/null; echo JOYIA_RENDER\n' > "$H/.claude/joyia-statusline.sh"
 printf '%s\n' '{"model":"sonnet[1m]","statusLine":{"type":"command","command":"sh '"$H"'/.claude/joyia-statusline.sh","padding":0}}' \
     > "$H/.claude/settings.json"
@@ -57,7 +57,7 @@ is "cost-tracker on PATH is this plugin" "$(readlink "$H/.local/bin/cost-tracker
 BK="$(ls -d "$H/.claude/backups"/cost-tracker-path-* 2>/dev/null | head -1)"
 is "the foreign PATH link is backed up as a link" "$(readlink "$BK/cost-tracker" 2>/dev/null)" "$TMP/other/cost-tracker"
 
-# the status line now CAPTURES, which is the thing the joyia state broke
+# the status line now CAPTURES, which is the thing the gateway state broke
 OUT="$(printf '%s' '{"session_id":"inst-1","cost":{"total_cost_usd":1.5},"model":{"display_name":"M"},"workspace":{"current_dir":"/tmp"}}' \
     | HOME="$H" COST_TRACKER_STATUSLINE=0 sh -c "$(jq -r .statusLine.command "$H/.claude/settings.json")" 2>/dev/null)"
 is "a render through the new statusLine writes the ledger" "$(cut -d' ' -f2 "$H/.claude/cost-ledger/inst-1" 2>/dev/null)" "1.5"

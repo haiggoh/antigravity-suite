@@ -127,8 +127,8 @@ These ClaudeWorkspace items are **external forks, personal utilities, or referen
 | `video-use` | External fork (`browser-use/video-use`) |
 | `blender-mcp` | Third-party MCP addon |
 | `surreal-waterfall` | Design runbook / reference assets |
-| `JoyIA-Chat-documentation` | API reference docs |
-| `joyia-imports` | Architecture specs |
+| `<company>-Chat-documentation` | API reference docs |
+| `<company>-imports` | Architecture specs |
 | `mac-iphone-backup-cloudsync` | Personal Swift utility |
 | `maccy-backup-script` | Personal launchd config |
 | `human-shell` | Standalone ZSH utility (Homebrew-distributed) |

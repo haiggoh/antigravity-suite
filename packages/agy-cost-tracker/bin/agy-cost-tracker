@@ -67,7 +67,7 @@ TODAY = os.environ.get("COST_TRACKER_TODAY") or datetime.now(timezone.utc).date(
 # llm_api_routes) but it SHOUTS it the moment the cap is hit:
 #
 #   API Error: Request rejected (429) · Budget has been exceeded!
-#   Key=Joyia-Code-M4m (sk-...YxHg) Current cost: 40.11333501999997, Max budget: 40.0
+#   Key=<key-label> (sk-...<last4>) Current cost: 40.11333501999997, Max budget: 40.0
 #
 # That message is persisted into the transcript as an assistant turn, so the cap is
 # READABLE after all — just from the refusal rather than from an API. The most recent
