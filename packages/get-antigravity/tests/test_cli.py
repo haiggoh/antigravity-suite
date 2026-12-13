@@ -29,10 +29,20 @@ class TestGetAntigravityCLI(unittest.TestCase):
         self.skip_file = self.tmp / "skip.json"
         os.environ["GET_ANTIGRAVITY_SKIP_FILE"] = str(self.skip_file)
         os.environ["GET_ANTIGRAVITY_SKIP_REMOTE_CHECK"] = "1"
+        # `apply` runs the real installer: never against the developer's own HOME
+        # (2026-12-11 it relinked real ~/.local/bin commands into a /tmp clone).
+        self._old_home = os.environ.get("HOME")
+        self.home = self.tmp / "home"
+        (self.home / ".local" / "bin").mkdir(parents=True)
+        os.environ["HOME"] = str(self.home)
 
     def tearDown(self):
         os.environ.pop("GET_ANTIGRAVITY_SKIP_FILE", None)
         os.environ.pop("GET_ANTIGRAVITY_SKIP_REMOTE_CHECK", None)
+        if self._old_home is None:
+            os.environ.pop("HOME", None)
+        else:
+            os.environ["HOME"] = self._old_home
         self.temp_dir.cleanup()
 
     def test_cli_skip_and_unskip_workflow(self):
@@ -88,11 +98,16 @@ class TestGetAntigravityCLI(unittest.TestCase):
         self.assertEqual(plan["catalog_count"], 1)
 
     def test_cli_apply_dry_run(self):
+        planted = self.home / ".local" / "bin" / "csl"
+        planted.symlink_to("/planted/elsewhere/csl")  # a link this suite does not own
         buf = io.StringIO()
         with redirect_stdout(buf):
             exit_code = cli.main(["apply", "--dry-run"])
         self.assertEqual(exit_code, 0)
         self.assertIn("Applying Antigravity Suite package installation", buf.getvalue())
+        self.assertEqual(os.readlink(planted), "/planted/elsewhere/csl", "a dry run must not relink")
+        self.assertEqual(sorted(p.name for p in planted.parent.iterdir()), ["csl"],
+                         "a dry run must not create links")
 
 
 if __name__ == "__main__":
