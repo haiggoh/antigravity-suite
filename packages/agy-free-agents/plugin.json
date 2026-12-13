@@ -1,6 +1,6 @@
 {
   "name": "agy-free-agent",
-  "version": "0.21.0",
+  "version": "0.21.2",
   "description": "Free Inference Engine (Local MLX & NVIDIA Remote Lane) for Google Antigravity",
   "author": "Heiko Brantsch",
   "license": "MIT",

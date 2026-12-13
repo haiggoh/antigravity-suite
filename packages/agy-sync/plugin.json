@@ -1,6 +1,6 @@
 {
   "name": "agy-sync",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Universal cross-platform synchronization engine and multi-repository workspace manager for Google Antigravity on macOS, Windows, and Linux.",
   "author": "haiggoh",
   "license": "MIT",

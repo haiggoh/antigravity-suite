@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [v1.6.2] - 2026-12-13
+
+### 🛠️ Fix: the installer no longer repoints commands it does not own, and `--dry-run` writes nothing
+
+On 2026-12-11 a test run of this repo from a scratch clone repointed six real `~/.local/bin`
+commands (including free-agents' `csl`) into that clone: `get-antigravity`'s `apply --dry-run`
+test ran the real installer against the developer's HOME, and the sync engine's `--dry-run`
+gated only its messages, not its writes.
+
+#### `agy-sync` (v1.0.1) and the suite engine (`bin/sync_engine.py`)
+* `--dry-run` now writes nothing in `~/.local/bin`; it prints what it would link.
+* An existing link is replaced only when it points inside this checkout or is dangling. A link to
+  anything else (another tool's command) is kept, with a `[=] Kept …` line. A real file is never touched.
+* Both engine copies are kept byte-identical by a test.
+
+#### `get-antigravity` (v1.0.1)
+* The `apply --dry-run` test runs under a temporary HOME and proves that no link changes.
+* The `get-antigravity` wrapper works when started through a `~/.local/bin` symlink.
+
+#### `agy-free-agents` (v0.21.2)
+* `agy-evict`, `agy-csl` and `csl` work when started through a lone symlink (they resolve their
+  real path instead of looking for siblings next to the link).
+* `csl --help` and `agy-csl --help` print usage and launch nothing (they used to open the model menu).
+
 ## [v1.6.1] - 2026-10-02
 
 ### 🛠️ Fix: Dynamic Settings Injection for Local Mode Launchers
