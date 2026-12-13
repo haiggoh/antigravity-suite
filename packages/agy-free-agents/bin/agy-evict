@@ -10,7 +10,7 @@ import argparse
 import os
 import sys
 
-SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+SCRIPT_DIR = os.path.dirname(os.path.realpath(__file__))  # follow ~/.local/bin symlinks
 sys.path.insert(0, os.path.dirname(SCRIPT_DIR))
 
 import agy_local_delegate_core as core

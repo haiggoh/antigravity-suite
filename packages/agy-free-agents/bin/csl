@@ -1,5 +1,19 @@
 #!/usr/bin/env bash
 # csl — Standalone launcher entry point for free-agent / agy-csl
 set -euo pipefail
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+resolve_script_dir() {  # follow symlinks (bash 3.2-safe), as agy-local-mode does
+    local source_path="${BASH_SOURCE[0]}" source_dir
+    while [[ -L "$source_path" ]]; do
+        source_dir="$(cd -P "$(dirname "$source_path")" >/dev/null 2>&1 && pwd)"
+        source_path="$(readlink "$source_path")"
+        [[ "$source_path" != /* ]] && source_path="$source_dir/$source_path"
+    done
+    cd -P "$(dirname "$source_path")" >/dev/null 2>&1 && pwd
+}
+SCRIPT_DIR="$(resolve_script_dir)"
+if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
+    echo "csl — alias for agy-csl (Antigravity local-model launcher). Usage: csl [model] [agy-local-mode flags]"
+    echo "  -h, --help   this help (launches nothing); agy-csl --help for its options"
+    exit 0
+fi
 exec "$SCRIPT_DIR/agy-csl" "$@"

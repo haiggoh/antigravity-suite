@@ -7,8 +7,27 @@
 #   agy-csl [AGY_ARGS]   -> Forward flags to agy
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+resolve_script_dir() {  # follow symlinks (bash 3.2-safe), as agy-local-mode does
+    local source_path="${BASH_SOURCE[0]}" source_dir
+    while [[ -L "$source_path" ]]; do
+        source_dir="$(cd -P "$(dirname "$source_path")" >/dev/null 2>&1 && pwd)"
+        source_path="$(readlink "$source_path")"
+        [[ "$source_path" != /* ]] && source_path="$source_dir/$source_path"
+    done
+    cd -P "$(dirname "$source_path")" >/dev/null 2>&1 && pwd
+}
+SCRIPT_DIR="$(resolve_script_dir)"
 LAUNCHER="$SCRIPT_DIR/agy-local-mode"
+
+if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
+    echo "agy-csl — interactive model picker front-end for agy-local-mode"
+    echo "Usage: agy-csl            interactive model menu"
+    echo "       agy-csl <model>    launch directly with that model"
+    echo "       agy-csl [flags]    forward flags to agy-local-mode (e.g. -- --help for agy's own help)"
+    echo "  -h, --help   this help (launches nothing)"
+    echo "launcher: $LAUNCHER"
+    exit 0
+fi
 
 if [[ $# -eq 0 ]]; then
     exec "$LAUNCHER" --menu
