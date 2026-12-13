@@ -167,6 +167,22 @@ class TestBinLinkSafety(unittest.TestCase):
         self.assertEqual(os.readlink(self.link("foreign")), self.foreign_target)
         self.assertIn("Kept " + self.link("foreign"), buf.getvalue())
 
+    def test_real_file_is_never_replaced(self):
+        from sync_engine import sync_skills_and_packages
+        real = self.link("fresh")
+        with open(real, "w", encoding="utf-8") as f:
+            f.write("user's own script\n")
+        import io
+        from contextlib import redirect_stderr
+        err = io.StringIO()
+        with redirect_stderr(err):
+            sync_skills_and_packages(self.repo, dry_run=False)
+        self.assertFalse(os.path.islink(real))
+        with open(real, encoding="utf-8") as f:
+            self.assertEqual(f.read(), "user's own script\n")
+        # The OS would refuse the symlink anyway; the guard makes it a quiet skip, not an error.
+        self.assertNotIn("Could not link fresh", err.getvalue())
+
     def test_engine_copies_identical(self):
         with open(os.path.join(REPO_ROOT, "bin", "sync_engine.py"), "rb") as a, \
                 open(os.path.join(REPO_ROOT, "packages", "agy-sync", "sync_engine.py"), "rb") as b:
