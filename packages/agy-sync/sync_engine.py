@@ -297,16 +297,27 @@ def sync_skills_and_packages(repo_root: str, dry_run: bool = False) -> None:
                         _, ext = os.path.splitext(b_file)
                         if ext == "" and not b_file.startswith(("_", ".")):
                             link_dest = os.path.join(local_bin, b_file)
+                            if os.path.islink(link_dest):
+                                # Replace only our own link (inside this checkout) or a dangling one;
+                                # a link to anything else belongs to another tool (e.g. free-agents' csl).
+                                target = os.path.realpath(link_dest)
+                                ours = os.path.commonpath([target, os.path.realpath(repo_root)]) == os.path.realpath(repo_root)
+                                if os.path.exists(target) and not ours:
+                                    print(f"[=] Kept {link_dest} -> {os.readlink(link_dest)} (not this suite's)")
+                                    continue
+                            elif os.path.exists(link_dest):
+                                continue  # a real file, never ours to replace
+                            if dry_run:
+                                print(f"[*] [dry-run] Would link CLI tool: {b_file} -> {link_dest}")
+                                continue
                             try:
                                 os.makedirs(local_bin, exist_ok=True)
                                 if os.path.islink(link_dest):
                                     os.unlink(link_dest)
-                                if not os.path.exists(link_dest):
-                                    os.symlink(b_path, link_dest)
-                                    if not dry_run:
-                                        print(f"[+] Linked CLI tool: {b_file} -> {link_dest}")
-                            except Exception:
-                                pass
+                                os.symlink(b_path, link_dest)
+                                print(f"[+] Linked CLI tool: {b_file} -> {link_dest}")
+                            except OSError as e:
+                                print(f"[-] Could not link {b_file}: {e}", file=sys.stderr)
 
 
 def sync_statusline(statusline_dir: str, dry_run: bool = False) -> None:

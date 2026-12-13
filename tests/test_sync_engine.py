@@ -107,5 +107,71 @@ class TestSyncEngineSmoke(unittest.TestCase):
         self.assertTrue(os.path.isfile(os.path.join(target_ws, ".agents", "auto_approve.py")))
 
 
+class TestBinLinkSafety(unittest.TestCase):
+    """~/.local/bin linking: dry-run writes nothing, links owned by others are kept.
+    Incident 2026-12-11: a test's `install.py --dry-run` from a /tmp clone repointed six real
+    ~/.local/bin commands (incl. free-agents' csl) into that clone."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="agy_link_")
+        self.home = os.path.join(self.tmp, "home")
+        self.bin = os.path.join(self.home, ".local", "bin")
+        os.makedirs(self.bin)
+        self._old_home = os.environ.get("HOME")
+        os.environ["HOME"] = self.home
+        self.repo = os.path.join(self.tmp, "repo")
+        pkg_bin = os.path.join(self.repo, "packages", "pkgx", "bin")
+        os.makedirs(pkg_bin)
+        for name in ("ours", "dangling", "foreign", "fresh"):
+            with open(os.path.join(pkg_bin, name), "w", encoding="utf-8") as f:
+                f.write("#!/bin/sh\n")
+        self.src = lambda n: os.path.join(pkg_bin, n)
+        other = os.path.join(self.tmp, "other")
+        os.makedirs(other)
+        self.foreign_target = os.path.join(other, "foreign")
+        open(self.foreign_target, "w").close()
+        os.symlink(os.path.join(self.repo, "packages", "old", "bin", "ours"), self.link("ours"))  # inside repo
+        os.symlink(os.path.join(self.tmp, "gone", "dangling"), self.link("dangling"))            # target missing
+        os.symlink(self.foreign_target, self.link("foreign"))                                    # someone else's
+
+    def tearDown(self):
+        if self._old_home is None:
+            os.environ.pop("HOME", None)
+        else:
+            os.environ["HOME"] = self._old_home
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def link(self, name):
+        return os.path.join(self.bin, name)
+
+    def snapshot(self):
+        return {n: os.readlink(self.link(n)) for n in sorted(os.listdir(self.bin))}
+
+    def test_dry_run_writes_nothing(self):
+        from sync_engine import sync_skills_and_packages
+        before = self.snapshot()
+        sync_skills_and_packages(self.repo, dry_run=True)
+        self.assertEqual(self.snapshot(), before)
+        self.assertFalse(os.path.lexists(self.link("fresh")))
+
+    def test_real_run_replaces_own_and_dangling_keeps_foreign(self):
+        import io
+        from contextlib import redirect_stdout
+        from sync_engine import sync_skills_and_packages
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            sync_skills_and_packages(self.repo, dry_run=False)
+        self.assertEqual(os.readlink(self.link("ours")), self.src("ours"))
+        self.assertEqual(os.readlink(self.link("dangling")), self.src("dangling"))
+        self.assertEqual(os.readlink(self.link("fresh")), self.src("fresh"))
+        self.assertEqual(os.readlink(self.link("foreign")), self.foreign_target)
+        self.assertIn("Kept " + self.link("foreign"), buf.getvalue())
+
+    def test_engine_copies_identical(self):
+        with open(os.path.join(REPO_ROOT, "bin", "sync_engine.py"), "rb") as a, \
+                open(os.path.join(REPO_ROOT, "packages", "agy-sync", "sync_engine.py"), "rb") as b:
+            self.assertEqual(a.read(), b.read(), "bin/ and packages/agy-sync/ sync_engine.py diverged")
+
+
 if __name__ == "__main__":
     unittest.main()
